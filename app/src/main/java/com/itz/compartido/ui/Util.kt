@@ -1,6 +1,7 @@
 package com.itz.compartido.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,8 +13,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -107,13 +112,45 @@ fun CampoSeleccion(etiqueta: String, valor: String, icono: ImageVector, onClick:
 }
 
 @Composable
-fun Avatar(iniciales: String, tam: Int = 44) {
-    Box(
-        Modifier.size(tam.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(iniciales, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (tam * 0.36f).sp)
+fun Avatar(iniciales: String, fotoUri: String? = null, tam: Int = 44) {
+    val ctx = LocalContext.current
+    val bitmap = remember(fotoUri) {
+        if (!fotoUri.isNullOrBlank()) {
+            try {
+                val uri = android.net.Uri.parse(fotoUri)
+                if (uri.scheme == "content" || uri.scheme == "file") {
+                    ctx.contentResolver.openInputStream(uri)?.use { stream ->
+                        android.graphics.BitmapFactory.decodeStream(stream)
+                    }
+                } else {
+                    android.graphics.BitmapFactory.decodeFile(fotoUri)
+                }
+            } catch (_: Exception) {
+                null
+            }
+        } else null
     }
+
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "Foto de perfil",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(tam.dp).clip(CircleShape)
+        )
+    } else {
+        Box(
+            Modifier.size(tam.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(iniciales, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (tam * 0.36f).sp)
+        }
+    }
+}
+
+@Composable
+fun Avatar(usuario: Usuario?, tam: Int = 44) {
+    Avatar(iniciales = usuario?.iniciales() ?: "?", fotoUri = usuario?.fotoUri, tam = tam)
 }
 
 @Composable

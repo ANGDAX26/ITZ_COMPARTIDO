@@ -112,7 +112,7 @@ private fun InicioTab(yo: Usuario, acc: Acciones, mostrar: (String) -> Unit, irB
                     }
                 }
                 Spacer(Modifier.width(4.dp))
-                Avatar(yo.iniciales(), 40)
+                Avatar(yo, tam = 40)
             }
         }
         item {

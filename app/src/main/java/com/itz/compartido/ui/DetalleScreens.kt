@@ -70,11 +70,11 @@ fun DetalleViajeScreen(idViaje: Int, acc: Acciones) {
                     Text("${"%.0f".format(v.distanciaKm)} km aprox.", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            MapaSimulado(v.ruta, 0f, origen = v.origen.nombre, destino = v.destino.nombre)
+            MapaSimulado(v.ruta, 0f, origen = v.origen.nombre, destino = v.destino.nombre, origenPunto = v.origen, destinoPunto = v.destino)
 
             Card(Modifier.fillMaxWidth().clickable { acc.abrirUsuario(v.conductorId) }) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(conductor?.iniciales() ?: "?", 48)
+                    Avatar(conductor, 48)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(conductor?.nombre ?: "", fontWeight = FontWeight.Bold)
@@ -180,7 +180,7 @@ fun ReservaScreen(idSolicitud: Int, acc: Acciones) {
                     Text("● ${v.destino.nombre}")
                     HorizontalDivider()
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { acc.abrirUsuario(v.conductorId) }) {
-                        Avatar(conductor?.iniciales() ?: "?", 40)
+                        Avatar(conductor, tam = 40)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(conductor?.nombre ?: "", fontWeight = FontWeight.Bold)

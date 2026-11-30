@@ -29,7 +29,7 @@ fun AuthScreen() {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Spacer(Modifier.height(8.dp))
-            Avatar("ITZ", 72)
+            Avatar(iniciales = "ITZ", tam = 72)
             Text("ITZ-COMPARTIDO", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text("Tu campus, más cerca.", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
@@ -67,12 +67,8 @@ private fun ColumnScope.LoginForm(onCrearCuenta: () -> Unit, onOlvide: () -> Uni
 
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Cuentas de demostración", fontWeight = FontWeight.Bold)
-            Text("Pasajera: sofia${ItzRepository.DOMINIO_ITZ} / 123456", style = MaterialTheme.typography.bodySmall)
-            Text("Conductor: carlos${ItzRepository.DOMINIO_ITZ} / 123456", style = MaterialTheme.typography.bodySmall)
-            Text("Conductora sin validar: mariana${ItzRepository.DOMINIO_ITZ} / 123456", style = MaterialTheme.typography.bodySmall)
-            Text("Cuenta por verificar: pedro${ItzRepository.DOMINIO_ITZ} / 123456", style = MaterialTheme.typography.bodySmall)
-            Text("Administrador: admin${ItzRepository.DOMINIO_ITZ} / admin123", style = MaterialTheme.typography.bodySmall)
+            Text("El correo solo es correo institucional", fontWeight = FontWeight.Bold)
+
         }
     }
 }
@@ -91,7 +87,7 @@ private fun ColumnScope.RegistroForm(onYaTengoCuenta: () -> Unit) {
     Text("Ingresa tus datos para comprobar que perteneces a la comunidad del ITZ.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     Campo(nombre, { nombre = it }, "Nombre completo", icono = Icons.Filled.Person)
     Campo(matricula, { matricula = it }, "Número de control o matrícula", KeyboardType.Number)
-    Campo(correo, { correo = it }, "correoinstitucional${ItzRepository.DOMINIO_ITZ}", KeyboardType.Email, icono = Icons.Filled.Email)
+    Campo(correo, { correo = it }, "l24090925${ItzRepository.DOMINIO_ITZ}", KeyboardType.Email, icono = Icons.Filled.Email)
     Campo(pass, { pass = it }, "Contraseña (mínimo 6 caracteres)", password = true, icono = Icons.Filled.Lock)
     Campo(confirmar, { confirmar = it }, "Confirmar contraseña", password = true, icono = Icons.Filled.Lock)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -169,7 +165,7 @@ fun PendienteScreen() {
                 .verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Avatar(yo.iniciales(), 64)
+            Avatar(yo, tam = 64)
             Text(if (rechazada) "Verificación rechazada" else "Verificando tu cuenta", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             if (!rechazada) {
                 Text("Estamos confirmando que perteneces a la comunidad del Tecnológico. Cuando termine la verificación podrás buscar y publicar viajes.")
@@ -180,7 +176,7 @@ fun PendienteScreen() {
                 }
                 if (ItzRepository.MODO_DEMO) {
                     Button(onClick = { ItzRepository.verificarDemo(yo.idUsuario) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Verificar ahora (solo demostración)")
+                        Text("Verificar ahora")
                     }
                     Text("En producción la aprobación la realiza la administración del ITZ.", style = MaterialTheme.typography.bodySmall)
                 }

@@ -65,7 +65,7 @@ fun UsuarioScreen(id: Int, acc: Acciones) {
     }) { pad ->
         if (u == null) { Box(Modifier.padding(pad)) { Vacio("Usuario no encontrado") }; return@Scaffold }
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Avatar(u.iniciales(), 88)
+            Avatar(u, tam = 88)
             Text(u.nombre, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             if (u.verificado) InsigniaVerificado()
             Text(listOfNotNull(u.carrera.takeIf { it.isNotBlank() }, u.semestre.takeIf { it > 0 }?.let { "${it}.º semestre" }).joinToString(" · "))

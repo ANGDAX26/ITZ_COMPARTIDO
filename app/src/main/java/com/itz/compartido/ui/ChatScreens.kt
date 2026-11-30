@@ -41,7 +41,7 @@ fun ChatsScreen(acc: Acciones) {
                 val v = ItzRepository.viaje(c.viajeId)
                 Card(Modifier.fillMaxWidth().clickable { acc.abrirChat(c.viajeId, c.otroId) }) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(otro?.iniciales() ?: "?", 44)
+                        Avatar(otro, tam = 44)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(otro?.nombre ?: "", fontWeight = FontWeight.Bold)
@@ -91,7 +91,7 @@ fun ChatScreen(viajeId: Int, otroId: Int, acc: Acciones) {
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(otro?.iniciales() ?: "?", 36)
+                        Avatar(otro, tam = 36)
                         Spacer(Modifier.width(10.dp))
                         Text(otro?.nombre ?: "Chat")
                     }

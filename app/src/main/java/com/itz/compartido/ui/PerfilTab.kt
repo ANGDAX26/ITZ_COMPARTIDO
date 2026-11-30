@@ -1,7 +1,12 @@
 package com.itz.compartido.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -9,6 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -16,9 +23,11 @@ import com.itz.compartido.Acciones
 import com.itz.compartido.data.ItzRepository
 import com.itz.compartido.model.Rol
 import com.itz.compartido.model.Usuario
+import java.io.File
 
 @Composable
 fun PerfilTab(yo: Usuario, acc: Acciones, mostrar: (String) -> Unit) {
+    val ctx = LocalContext.current
     val vehiculos by ItzRepository.vehiculos.collectAsState()
     val mios = vehiculos.filter { it.conductorId == yo.idUsuario }
     var tel by remember(yo.idUsuario) { mutableStateOf(yo.telefono) }
@@ -28,13 +37,39 @@ fun PerfilTab(yo: Usuario, acc: Acciones, mostrar: (String) -> Unit) {
     var cTel by remember(yo.idUsuario) { mutableStateOf(yo.contactoEmergenciaTel) }
     var agregando by remember { mutableStateOf(false) }
 
+    val launcherFoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        uri?.let {
+            try {
+                val inputStream = ctx.contentResolver.openInputStream(it)
+                val destFile = File(ctx.filesDir, "foto_perfil_${yo.idUsuario}.jpg")
+                destFile.outputStream().use { out -> inputStream?.copyTo(out) }
+                ItzRepository.actualizarFoto(yo.idUsuario, destFile.absolutePath)
+                mostrar("Foto de perfil actualizada")
+            } catch (e: Exception) {
+                mostrar("Error al actualizar foto: ${e.message}")
+            }
+        }
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(yo.iniciales(), 64)
+            Box(Modifier.clickable { launcherFoto.launch("image/*") }) {
+                Avatar(yo.iniciales(), yo.fotoUri, 72)
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.BottomEnd).size(26.dp)
+                ) {
+                    Icon(Icons.Filled.CameraAlt, contentDescription = "Cambiar foto", tint = Color.White, modifier = Modifier.padding(4.dp))
+                }
+            }
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(yo.nombre, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(yo.correoInstitucional, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { launcherFoto.launch("image/*") }, contentPadding = PaddingValues(0.dp)) {
+                    Text("Cambiar foto de perfil", style = MaterialTheme.typography.labelMedium)
+                }
                 InsigniaVerificado()
             }
         }

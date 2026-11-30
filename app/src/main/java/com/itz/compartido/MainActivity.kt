@@ -24,6 +24,7 @@ import com.itz.compartido.ui.*
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ItzRepository.init(this)
         enableEdgeToEdge()
         Notifier.crearCanal(this)
         setContent { ItzTheme { AppRoot() } }

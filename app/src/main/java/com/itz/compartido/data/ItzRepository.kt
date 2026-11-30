@@ -1,11 +1,14 @@
 package com.itz.compartido.data
 
+import android.content.Context
 import com.itz.compartido.model.*
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import org.json.JSONArray
+import org.json.JSONObject
 import java.security.MessageDigest
 import java.text.Normalizer
 import java.time.LocalDate
@@ -88,14 +91,14 @@ object ItzRepository {
     private val _usuarios = MutableStateFlow(
         listOf(
             semilla(1, "Administración ITZ", "10000001", "admin$DOMINIO_ITZ", "admin123", Rol.ADMIN, carrera = "", semestre = 0, docs = true),
-            semilla(2, "Carlos Ramírez", "21090101", "carlos$DOMINIO_ITZ", "123456", Rol.CONDUCTOR, semestre = 7,
+            semilla(2, "Carlos Ramírez", "21090101", "l21090101$DOMINIO_ITZ", "123456", Rol.CONDUCTOR, semestre = 7,
                 licencia = "MOR123456", docs = true, cal = 4.7, nCal = 12, viajes = 38, contacto = "7341112200"),
-            semilla(3, "Luis Herrera", "21090102", "luis$DOMINIO_ITZ", "123456", Rol.CONDUCTOR, carrera = "Ing. Industrial",
+            semilla(3, "Luis Herrera", "21090102", "l21090102$DOMINIO_ITZ", "123456", Rol.CONDUCTOR, carrera = "Ing. Industrial",
                 semestre = 9, licencia = "MOR654321", docs = true, cal = 4.3, nCal = 8, viajes = 21, contacto = "7341223300"),
-            semilla(4, "Sofía Vargas", "21090145", "sofia$DOMINIO_ITZ", "123456", cal = 4.9, nCal = 5, viajes = 5, contacto = "7341334400"),
-            semilla(5, "Mariana Torres", "21090160", "mariana$DOMINIO_ITZ", "123456", Rol.CONDUCTOR, carrera = "Ing. Civil",
+            semilla(4, "Sofía Vargas", "21090145", "l21090145$DOMINIO_ITZ", "123456", cal = 4.9, nCal = 5, viajes = 5, contacto = "7341334400"),
+            semilla(5, "Mariana Torres", "21090160", "l21090160$DOMINIO_ITZ", "123456", Rol.CONDUCTOR, carrera = "Ing. Civil",
                 semestre = 3, licencia = "MOR987654", docs = false),
-            semilla(6, "Pedro Solís", "21090170", "pedro$DOMINIO_ITZ", "123456", verif = EstadoVerificacion.PENDIENTE, semestre = 1)
+            semilla(6, "Pedro Solís", "21090170", "l21090170$DOMINIO_ITZ", "123456", verif = EstadoVerificacion.PENDIENTE, semestre = 1)
         )
     )
     private val _vehiculos = MutableStateFlow(
@@ -141,6 +144,353 @@ object ItzRepository {
     /** Eventos para mostrar notificaciones del sistema (RF-12). */
     val eventos: SharedFlow<Notificacion> = _eventos
 
+    private var appContext: Context? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+        cargarDatos()
+    }
+
+    private fun guardarDatos() {
+        val ctx = appContext ?: return
+        try {
+            val root = JSONObject()
+
+            val arrUsers = JSONArray()
+            _usuarios.value.forEach { u ->
+                val o = JSONObject()
+                o.put("idUsuario", u.idUsuario)
+                o.put("nombre", u.nombre)
+                o.put("matricula", u.matricula)
+                o.put("correoInstitucional", u.correoInstitucional)
+                o.put("passwordHash", u.passwordHash)
+                o.put("rol", u.rol.name)
+                o.put("verificacion", u.verificacion.name)
+                o.put("motivoRechazo", u.motivoRechazo)
+                o.put("telefono", u.telefono)
+                o.put("carrera", u.carrera)
+                o.put("semestre", u.semestre)
+                o.put("contactoEmergenciaNombre", u.contactoEmergenciaNombre)
+                o.put("contactoEmergenciaTel", u.contactoEmergenciaTel)
+                o.put("licencia", u.licencia)
+                o.put("documentosVerificados", u.documentosVerificados)
+                o.put("suspendido", u.suspendido)
+                o.put("calificacionProm", u.calificacionProm)
+                o.put("numCalificaciones", u.numCalificaciones)
+                o.put("viajesRealizados", u.viajesRealizados)
+                o.put("fotoUri", u.fotoUri ?: "")
+                arrUsers.put(o)
+            }
+            root.put("usuarios", arrUsers)
+
+            val arrVeh = JSONArray()
+            _vehiculos.value.forEach { v ->
+                val o = JSONObject()
+                o.put("idVehiculo", v.idVehiculo)
+                o.put("conductorId", v.conductorId)
+                o.put("placas", v.placas)
+                o.put("modelo", v.modelo)
+                o.put("color", v.color)
+                o.put("capacidadAsientos", v.capacidadAsientos)
+                arrVeh.put(o)
+            }
+            root.put("vehiculos", arrVeh)
+
+            val arrViajes = JSONArray()
+            _viajes.value.forEach { v ->
+                val o = JSONObject()
+                o.put("idViaje", v.idViaje)
+                o.put("conductorId", v.conductorId)
+                o.put("vehiculoId", v.vehiculoId)
+                val orig = JSONObject()
+                orig.put("lat", v.origen.lat)
+                orig.put("lon", v.origen.lon)
+                orig.put("nombre", v.origen.nombre)
+                o.put("origen", orig)
+                val dest = JSONObject()
+                dest.put("lat", v.destino.lat)
+                dest.put("lon", v.destino.lon)
+                dest.put("nombre", v.destino.nombre)
+                o.put("destino", dest)
+                o.put("zona", v.zona)
+                o.put("fecha", v.fecha.toString())
+                o.put("horaSalida", v.horaSalida.toString())
+                o.put("plazasOfrecidas", v.plazasOfrecidas)
+                o.put("plazasDisponibles", v.plazasDisponibles)
+                o.put("aportePorPlaza", v.aportePorPlaza)
+                o.put("accesible", v.accesible)
+                o.put("equipaje", v.equipaje)
+                o.put("estado", v.estado.name)
+                o.put("fase", v.fase?.name ?: "")
+                o.put("distanciaKm", v.distanciaKm)
+                o.put("duracionMin", v.duracionMin)
+                arrViajes.put(o)
+            }
+            root.put("viajes", arrViajes)
+
+            val arrSol = JSONArray()
+            _solicitudes.value.forEach { s ->
+                val o = JSONObject()
+                o.put("idSolicitud", s.idSolicitud)
+                o.put("viajeId", s.viajeId)
+                o.put("pasajeroId", s.pasajeroId)
+                o.put("plazas", s.plazas)
+                o.put("estado", s.estado.name)
+                o.put("fecha", s.fecha.toString())
+                o.put("abordo", s.abordo)
+                arrSol.put(o)
+            }
+            root.put("solicitudes", arrSol)
+
+            val arrPagos = JSONArray()
+            _pagos.value.forEach { p ->
+                val o = JSONObject()
+                o.put("idPago", p.idPago)
+                o.put("viajeId", p.viajeId)
+                o.put("solicitudId", p.solicitudId)
+                o.put("pasajeroId", p.pasajeroId)
+                o.put("monto", p.monto)
+                o.put("estado", p.estado.name)
+                o.put("fecha", p.fecha.toString())
+                arrPagos.put(o)
+            }
+            root.put("pagos", arrPagos)
+
+            val arrMsg = JSONArray()
+            _mensajes.value.forEach { m ->
+                val o = JSONObject()
+                o.put("idMensaje", m.idMensaje)
+                o.put("viajeId", m.viajeId)
+                o.put("deId", m.deId)
+                o.put("aId", m.aId)
+                o.put("contenido", m.contenido)
+                o.put("hora", m.hora.toString())
+                o.put("leido", m.leido)
+                o.put("sistema", m.sistema)
+                arrMsg.put(o)
+            }
+            root.put("mensajes", arrMsg)
+
+            val arrInc = JSONArray()
+            _incidencias.value.forEach { i ->
+                val o = JSONObject()
+                o.put("idIncidencia", i.idIncidencia)
+                o.put("viajeId", i.viajeId)
+                o.put("reportaId", i.reportaId)
+                o.put("relacionadoId", i.relacionadoId ?: -1)
+                o.put("tipo", i.tipo.name)
+                o.put("descripcion", i.descripcion)
+                o.put("lat", i.lat ?: 0.0)
+                o.put("lon", i.lon ?: 0.0)
+                o.put("fecha", i.fecha.toString())
+                o.put("estado", i.estado.name)
+                arrInc.put(o)
+            }
+            root.put("incidencias", arrInc)
+
+            root.put("sesionId", _sesionId.value ?: -1)
+
+            ctx.getSharedPreferences("itz_repo_db", Context.MODE_PRIVATE)
+                .edit()
+                .putString("data_v1", root.toString())
+                .apply()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun cargarDatos() {
+        val ctx = appContext ?: return
+        val jsonStr = ctx.getSharedPreferences("itz_repo_db", Context.MODE_PRIVATE).getString("data_v1", null) ?: return
+        try {
+            val root = JSONObject(jsonStr)
+
+            if (root.has("usuarios")) {
+                val arr = root.getJSONArray("usuarios")
+                val list = mutableListOf<Usuario>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    list.add(Usuario(
+                        idUsuario = o.getInt("idUsuario"),
+                        nombre = o.getString("nombre"),
+                        matricula = o.getString("matricula"),
+                        correoInstitucional = o.getString("correoInstitucional"),
+                        passwordHash = o.getString("passwordHash"),
+                        rol = Rol.valueOf(o.getString("rol")),
+                        verificacion = EstadoVerificacion.valueOf(o.getString("verificacion")),
+                        motivoRechazo = o.optString("motivoRechazo", ""),
+                        telefono = o.optString("telefono", ""),
+                        carrera = o.optString("carrera", ""),
+                        semestre = o.optInt("semestre", 0),
+                        contactoEmergenciaNombre = o.optString("contactoEmergenciaNombre", ""),
+                        contactoEmergenciaTel = o.optString("contactoEmergenciaTel", ""),
+                        licencia = o.optString("licencia", ""),
+                        documentosVerificados = o.optBoolean("documentosVerificados", false),
+                        suspendido = o.optBoolean("suspendido", false),
+                        calificacionProm = o.optDouble("calificacionProm", 0.0),
+                        numCalificaciones = o.optInt("numCalificaciones", 0),
+                        viajesRealizados = o.optInt("viajesRealizados", 0),
+                        fotoUri = o.optString("fotoUri", "").ifBlank { null }
+                    ))
+                }
+                _usuarios.value = list
+                val maxId = list.maxOfOrNull { it.idUsuario } ?: 100
+                if (maxId >= idUsuario.get()) idUsuario.set(maxId)
+            }
+
+            if (root.has("vehiculos")) {
+                val arr = root.getJSONArray("vehiculos")
+                val list = mutableListOf<Vehiculo>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    list.add(Vehiculo(
+                        idVehiculo = o.getInt("idVehiculo"),
+                        conductorId = o.getInt("conductorId"),
+                        placas = o.getString("placas"),
+                        modelo = o.getString("modelo"),
+                        color = o.getString("color"),
+                        capacidadAsientos = o.getInt("capacidadAsientos")
+                    ))
+                }
+                _vehiculos.value = list
+                val maxId = list.maxOfOrNull { it.idVehiculo } ?: 100
+                if (maxId >= idVehiculo.get()) idVehiculo.set(maxId)
+            }
+
+            if (root.has("viajes")) {
+                val arr = root.getJSONArray("viajes")
+                val list = mutableListOf<Viaje>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val origObj = o.getJSONObject("origen")
+                    val origen = GeoPunto(origObj.getDouble("lat"), origObj.getDouble("lon"), origObj.getString("nombre"))
+                    val destObj = o.getJSONObject("destino")
+                    val destino = GeoPunto(destObj.getDouble("lat"), destObj.getDouble("lon"), destObj.getString("nombre"))
+                    val fecha = LocalDate.parse(o.getString("fecha"))
+                    val hora = LocalTime.parse(o.getString("horaSalida"))
+                    val faseStr = o.optString("fase", "")
+                    val fase = if (faseStr.isNotBlank()) FaseViaje.valueOf(faseStr) else null
+
+                    list.add(Viaje(
+                        idViaje = o.getInt("idViaje"),
+                        conductorId = o.getInt("conductorId"),
+                        vehiculoId = o.getInt("vehiculoId"),
+                        origen = origen,
+                        destino = destino,
+                        zona = o.getString("zona"),
+                        fecha = fecha,
+                        horaSalida = hora,
+                        plazasOfrecidas = o.getInt("plazasOfrecidas"),
+                        plazasDisponibles = o.getInt("plazasDisponibles"),
+                        aportePorPlaza = o.getDouble("aportePorPlaza"),
+                        accesible = o.getBoolean("accesible"),
+                        equipaje = o.getBoolean("equipaje"),
+                        estado = EstadoViaje.valueOf(o.getString("estado")),
+                        fase = fase,
+                        distanciaKm = o.getDouble("distanciaKm"),
+                        duracionMin = o.getInt("duracionMin"),
+                        ruta = RutaSegura.calcular(origen, destino, hora)
+                    ))
+                }
+                _viajes.value = list
+                val maxId = list.maxOfOrNull { it.idViaje } ?: 0
+                if (maxId >= idViaje.get()) idViaje.set(maxId)
+            }
+
+            if (root.has("solicitudes")) {
+                val arr = root.getJSONArray("solicitudes")
+                val list = mutableListOf<Solicitud>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    list.add(Solicitud(
+                        idSolicitud = o.getInt("idSolicitud"),
+                        viajeId = o.getInt("viajeId"),
+                        pasajeroId = o.getInt("pasajeroId"),
+                        plazas = o.getInt("plazas"),
+                        fecha = LocalDateTime.parse(o.getString("fecha")),
+                        estado = EstadoSolicitud.valueOf(o.getString("estado")),
+                        abordo = o.optBoolean("abordo", false)
+                    ))
+                }
+                _solicitudes.value = list
+                val maxId = list.maxOfOrNull { it.idSolicitud } ?: 0
+                if (maxId >= idSolicitud.get()) idSolicitud.set(maxId)
+            }
+
+            if (root.has("pagos")) {
+                val arr = root.getJSONArray("pagos")
+                val list = mutableListOf<Pago>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    list.add(Pago(
+                        idPago = o.getInt("idPago"),
+                        viajeId = o.getInt("viajeId"),
+                        solicitudId = o.optInt("solicitudId", 0),
+                        pasajeroId = o.getInt("pasajeroId"),
+                        monto = o.getDouble("monto"),
+                        estado = EstadoPago.valueOf(o.getString("estado")),
+                        fecha = LocalDateTime.parse(o.optString("fecha", LocalDateTime.now().toString()))
+                    ))
+                }
+                _pagos.value = list
+                val maxId = list.maxOfOrNull { it.idPago } ?: 0
+                if (maxId >= idPago.get()) idPago.set(maxId)
+            }
+
+            if (root.has("mensajes")) {
+                val arr = root.getJSONArray("mensajes")
+                val list = mutableListOf<Mensaje>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    list.add(Mensaje(
+                        idMensaje = o.getInt("idMensaje"),
+                        viajeId = o.getInt("viajeId"),
+                        deId = o.getInt("deId"),
+                        aId = o.getInt("aId"),
+                        contenido = o.getString("contenido"),
+                        hora = LocalDateTime.parse(o.getString("hora")),
+                        leido = o.optBoolean("leido", false),
+                        sistema = o.optBoolean("sistema", false)
+                    ))
+                }
+                _mensajes.value = list
+                val maxId = list.maxOfOrNull { it.idMensaje } ?: 0
+                if (maxId >= idMensaje.get()) idMensaje.set(maxId)
+            }
+
+            if (root.has("incidencias")) {
+                val arr = root.getJSONArray("incidencias")
+                val list = mutableListOf<Incidencia>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val relId = o.optInt("relacionadoId", -1)
+                    list.add(Incidencia(
+                        idIncidencia = o.getInt("idIncidencia"),
+                        viajeId = o.getInt("viajeId"),
+                        reportaId = o.getInt("reportaId"),
+                        relacionadoId = if (relId != -1) relId else null,
+                        tipo = TipoIncidencia.valueOf(o.getString("tipo")),
+                        descripcion = o.getString("descripcion"),
+                        lat = o.optDouble("lat", 0.0),
+                        lon = o.optDouble("lon", 0.0),
+                        fecha = LocalDateTime.parse(o.getString("fecha")),
+                        estado = EstadoIncidencia.valueOf(o.getString("estado"))
+                    ))
+                }
+                _incidencias.value = list
+                val maxId = list.maxOfOrNull { it.idIncidencia } ?: 0
+                if (maxId >= idIncidencia.get()) idIncidencia.set(maxId)
+            }
+
+            val sId = root.optInt("sesionId", -1)
+            if (sId != -1) {
+                _sesionId.value = sId
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     // ---------------- Utilidades ----------------
     private fun <T> fallo(msg: String): Result<T> = Result.failure(IllegalArgumentException(msg))
 
@@ -149,14 +499,25 @@ object ItzRepository {
     fun vehiculo(id: Int) = _vehiculos.value.firstOrNull { it.idVehiculo == id }
     fun nombreDe(id: Int) = usuario(id)?.nombre ?: "Usuario"
 
-    private fun actualizarUsuario(id: Int, f: (Usuario) -> Usuario) =
+    private fun actualizarUsuario(id: Int, f: (Usuario) -> Usuario) {
         _usuarios.update { l -> l.map { if (it.idUsuario == id) f(it) else it } }
+        guardarDatos()
+    }
 
-    private fun actualizarViaje(id: Int, f: (Viaje) -> Viaje) =
+    private fun actualizarViaje(id: Int, f: (Viaje) -> Viaje) {
         _viajes.update { l -> l.map { if (it.idViaje == id) f(it) else it } }
+        guardarDatos()
+    }
 
-    private fun actualizarSolicitud(id: Int, f: (Solicitud) -> Solicitud) =
+    private fun actualizarSolicitud(id: Int, f: (Solicitud) -> Solicitud) {
         _solicitudes.update { l -> l.map { if (it.idSolicitud == id) f(it) else it } }
+        guardarDatos()
+    }
+
+    fun actualizarFoto(id: Int, uriStr: String?): Result<Unit> = synchronized(lock) {
+        actualizarUsuario(id) { it.copy(fotoUri = uriStr) }
+        Result.success(Unit)
+    }
 
     private fun notificar(usuarioId: Int, titulo: String, mensaje: String, guardar: Boolean = true) {
         val n = Notificacion(idAviso.incrementAndGet(), usuarioId, titulo, mensaje, LocalDateTime.now())
@@ -178,10 +539,11 @@ object ItzRepository {
     fun registrar(nombre: String, matricula: String, correo: String, pass: String, confirmar: String): Result<Usuario> = synchronized(lock) {
         val c = correo.trim().lowercase()
         val m = matricula.trim()
+        val regexCorreo = Regex("^l(2[1-6])[0-9]{6}${Regex.escape(DOMINIO_ITZ)}$")
         val msg = when {
             nombre.trim().length < 5 -> "Escribe tu nombre completo"
             !m.matches(Regex("[0-9]{6,10}")) -> "El número de control o matrícula debe tener de 6 a 10 dígitos"
-            !c.endsWith(DOMINIO_ITZ) || c.length <= DOMINIO_ITZ.length -> "Usa tu correo institucional ($DOMINIO_ITZ)"
+            !c.matches(regexCorreo) -> "El correo debe ser institucional (ej. l24090925$DOMINIO_ITZ, iniciando con l21..l26 seguido de 6 dígitos)"
             _usuarios.value.any { it.correoInstitucional == c } -> "Ese correo ya está registrado"
             _usuarios.value.any { it.matricula == m } -> "Ese número de control ya está registrado"
             pass.length < 6 -> "La contraseña debe tener al menos 6 caracteres"
@@ -192,6 +554,7 @@ object ItzRepository {
         val u = Usuario(idUsuario.incrementAndGet(), nombre.trim(), m, c, hash(c, pass))
         _usuarios.update { it + u }
         _sesionId.value = u.idUsuario
+        guardarDatos()
         notificarAdmins("Cuenta por verificar", "${u.nombre} se registró y espera verificación institucional.")
         Result.success(u)
     }
@@ -202,10 +565,14 @@ object ItzRepository {
             ?: return fallo("Correo o contraseña incorrectos")
         if (u.suspendido) return fallo("Tu cuenta está suspendida. Contacta a la administración del ITZ")
         _sesionId.value = u.idUsuario
+        guardarDatos()
         return Result.success(u)
     }
 
-    fun cerrarSesion() { _sesionId.value = null }
+    fun cerrarSesion() {
+        _sesionId.value = null
+        guardarDatos()
+    }
 
     fun aprobarCuenta(id: Int) {
         actualizarUsuario(id) { it.copy(verificacion = EstadoVerificacion.APROBADA, motivoRechazo = "") }

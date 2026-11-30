@@ -148,7 +148,7 @@ private fun TarjetaResultado(v: Viaje, c: Usuario?, acc: Acciones) {
     Card(Modifier.fillMaxWidth().clickable { acc.abrirDetalle(v.idViaje) }) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(c?.iniciales() ?: "?", 40)
+                Avatar(c, tam = 40)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(c?.nombre ?: "", fontWeight = FontWeight.Bold)

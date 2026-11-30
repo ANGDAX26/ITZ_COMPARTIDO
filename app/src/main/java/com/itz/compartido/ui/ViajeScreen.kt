@@ -32,38 +32,158 @@ import kotlin.math.floor
  * Se reemplaza por Google Maps / OpenStreetMap en la fase de integración.
  */
 @Composable
-fun MapaSimulado(ruta: RutaSegura, progreso: Float, origen: String = "", destino: String = "", modifier: Modifier = Modifier) {
+fun MapaSimulado(
+    ruta: RutaSegura,
+    progreso: Float,
+    origen: String = "",
+    destino: String = "",
+    origenPunto: GeoPunto? = null,
+    destinoPunto: GeoPunto? = null,
+    modifier: Modifier = Modifier
+) {
+    val ctx = LocalContext.current
+    var zoomLevel by remember { mutableStateOf(1.0f) }
+
+    val oPunto = origenPunto ?: ItzRepository.ZONAS[origen] ?: GeoPunto(18.6537, -99.1840, origen.ifBlank { "Origen" })
+    val dPunto = destinoPunto ?: ItzRepository.ITZ
+
     val colorRuta = when (ruta.nivelRiesgo) {
-        NivelRiesgo.BAJO -> Color(0xFF1565C0)
-        NivelRiesgo.MEDIO -> Color(0xFFF9A825)
-        NivelRiesgo.ALTO -> Color(0xFFC62828)
+        NivelRiesgo.BAJO -> Color(0xFF4285F4)
+        NivelRiesgo.MEDIO -> Color(0xFFFBBC05)
+        NivelRiesgo.ALTO -> Color(0xFFEA4335)
     }
-    Box(modifier.fillMaxWidth().height(240.dp)) {
-        Canvas(Modifier.matchParentSize()) {
-            drawRect(Color(0xFFEAF1E4), size = size)
-            for (i in 1..7) {
-                drawLine(Color(0xFFD5DFCB), Offset(size.width * i / 8f, 0f), Offset(size.width * i / 8f, size.height), 2f)
-                drawLine(Color(0xFFD5DFCB), Offset(0f, size.height * i / 8f), Offset(size.width, size.height * i / 8f), 2f)
+
+    Card(
+        modifier = modifier.fillMaxWidth().height(260.dp),
+        shape = MaterialTheme.shapes.medium,
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Canvas(Modifier.matchParentSize()) {
+                val w = size.width
+                val h = size.height
+
+                drawRect(Color(0xFFE8EAED), size = size)
+
+                drawCircle(Color(0xFFC8E6C9), radius = w * 0.25f, center = Offset(w * 0.2f, h * 0.3f))
+                drawCircle(Color(0xFFC8E6C9), radius = w * 0.3f, center = Offset(w * 0.85f, h * 0.75f))
+
+                val riverPath = Path().apply {
+                    moveTo(0f, h * 0.1f)
+                    cubicTo(w * 0.3f, h * 0.2f, w * 0.4f, h * 0.6f, w, h * 0.85f)
+                    lineTo(w, h * 0.9f)
+                    cubicTo(w * 0.4f, h * 0.65f, w * 0.3f, h * 0.25f, 0f, h * 0.15f)
+                    close()
+                }
+                drawPath(riverPath, Color(0xFF90CAF9))
+
+                for (i in 1..8) {
+                    drawLine(Color.White, Offset(w * i / 9f, 0f), Offset(w * i / 9f, h), strokeWidth = 5f * zoomLevel)
+                    drawLine(Color.White, Offset(0f, h * i / 9f), Offset(w, h * i / 9f), strokeWidth = 5f * zoomLevel)
+                }
+
+                val pts = ruta.puntosGPS.map { Offset(it.first * w, it.second * h) }
+                val path = Path().apply {
+                    moveTo(pts.first().x, pts.first().y)
+                    pts.drop(1).forEach { lineTo(it.x, it.y) }
+                }
+
+                drawPath(path, Color(0xFF1565C0), style = Stroke(width = 16f * zoomLevel, cap = StrokeCap.Round))
+                drawPath(path, colorRuta, style = Stroke(width = 10f * zoomLevel, cap = StrokeCap.Round))
+
+                val pStart = pts.first()
+                drawCircle(Color(0xFF34A853), radius = 18f * zoomLevel, center = pStart)
+                drawCircle(Color.White, radius = 8f * zoomLevel, center = pStart)
+
+                val pEnd = pts.last()
+                drawCircle(Color(0xFFEA4335), radius = 18f * zoomLevel, center = pEnd)
+                drawCircle(Color.White, radius = 8f * zoomLevel, center = pEnd)
+
+                val pos = progreso.coerceIn(0f, 1f) * (pts.size - 1)
+                val idx = floor(pos).toInt().coerceAtMost(pts.size - 2)
+                val frac = pos - idx
+                val a = pts[idx]
+                val b = pts[idx + 1]
+                val car = Offset(a.x + (b.x - a.x) * frac, a.y + (b.y - a.y) * frac)
+
+                drawCircle(Color(0x444285F4), radius = 32f * zoomLevel, center = car)
+                drawCircle(Color.White, radius = 22f * zoomLevel, center = car)
+                drawCircle(Color(0xFF111111), radius = 16f * zoomLevel, center = car)
             }
-            val pts = ruta.puntosGPS.map { Offset(it.first * size.width, it.second * size.height) }
-            val path = Path().apply {
-                moveTo(pts.first().x, pts.first().y)
-                pts.drop(1).forEach { lineTo(it.x, it.y) }
+
+            Surface(
+                modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                shape = androidx.compose.foundation.shape.CircleShape,
+                color = Color.White.copy(alpha = 0.95f),
+                shadowElevation = 2.dp
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Place, contentDescription = null, tint = Color(0xFFEA4335), modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Google Maps · Ruta ITZ", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
             }
-            drawPath(path, colorRuta, style = Stroke(width = 10f, cap = StrokeCap.Round))
-            drawCircle(Color(0xFF1B396A), 16f, pts.first())
-            drawCircle(Color(0xFFC62828), 16f, pts.last())
-            val pos = progreso.coerceIn(0f, 1f) * (pts.size - 1)
-            val i = floor(pos).toInt().coerceAtMost(pts.size - 2)
-            val f = pos - i
-            val a = pts[i]
-            val b = pts[i + 1]
-            val car = Offset(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)
-            drawCircle(Color.White, 22f, car)
-            drawCircle(Color(0xFFF2B705), 15f, car)
+
+            Column(
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                SmallFloatingActionButton(
+                    onClick = { zoomLevel = (zoomLevel + 0.2f).coerceAtMost(1.8f) },
+                    containerColor = Color.White,
+                    contentColor = Color.DarkGray,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = "Zoom +")
+                }
+                SmallFloatingActionButton(
+                    onClick = { zoomLevel = (zoomLevel - 0.2f).coerceAtLeast(0.6f) },
+                    containerColor = Color.White,
+                    contentColor = Color.DarkGray,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(Icons.Filled.Remove, contentDescription = "Zoom -")
+                }
+            }
+
+            Column(
+                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                if (origen.isNotBlank()) {
+                    Surface(shape = MaterialTheme.shapes.extraSmall, color = Color.White.copy(alpha = 0.9f)) {
+                        Text("🟢 Salida: $origen", Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (destino.isNotBlank()) {
+                    Surface(shape = MaterialTheme.shapes.extraSmall, color = Color.White.copy(alpha = 0.9f)) {
+                        Text("🔴 Llegada: $destino", Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            Button(
+                onClick = {
+                    val uri = Uri.parse("https://www.google.com/maps/dir/?api=1&origin=${oPunto.lat},${oPunto.lon}&destination=${dPunto.lat},${dPunto.lon}")
+                    val intent = Intent(Intent.ACTION_VIEW, uri).apply { setPackage("com.google.android.apps.maps") }
+                    try {
+                        ctx.startActivity(intent)
+                    } catch (_: Exception) {
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).height(34.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4))
+            ) {
+                Icon(Icons.Filled.Navigation, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Abrir Google Maps", style = MaterialTheme.typography.labelMedium)
+            }
         }
-        if (origen.isNotBlank()) Text(origen, Modifier.align(Alignment.BottomStart).padding(8.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-        if (destino.isNotBlank()) Text(destino, Modifier.align(Alignment.TopEnd).padding(8.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -137,7 +257,7 @@ fun ViajeScreen(idViaje: Int, acc: Acciones) {
                 }
             }
 
-            MapaSimulado(viaje.ruta, progreso, viaje.origen.nombre, viaje.destino.nombre)
+            MapaSimulado(viaje.ruta, progreso, viaje.origen.nombre, viaje.destino.nombre, origenPunto = viaje.origen, destinoPunto = viaje.destino)
             Text(
                 when {
                     estado == EstadoViaje.EN_CURSO && fase == FaseViaje.EN_RUTA ->
@@ -157,7 +277,7 @@ fun ViajeScreen(idViaje: Int, acc: Acciones) {
 
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(conductor?.iniciales() ?: "?", 48)
+                    Avatar(conductor, tam = 48)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(conductor?.nombre ?: "", fontWeight = FontWeight.Bold)

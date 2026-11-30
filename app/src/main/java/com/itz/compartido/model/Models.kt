@@ -67,7 +67,8 @@ data class Usuario(
     val suspendido: Boolean = false,
     val calificacionProm: Double = 0.0,
     val numCalificaciones: Int = 0,
-    val viajesRealizados: Int = 0
+    val viajesRealizados: Int = 0,
+    val fotoUri: String? = null
 ) {
     val verificado get() = verificacion == EstadoVerificacion.APROBADA
 }
